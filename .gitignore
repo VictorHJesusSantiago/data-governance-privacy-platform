@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+var/*.db
+var/*.db-shm
+var/*.db-wal
+var/*.sqlite3
+var/*.sqlite3-shm
+var/*.sqlite3-wal
+var/*.key
+.state/
+build/
+dist/
+*.egg-info/
+.coverage.*
+.coverage
