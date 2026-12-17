@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#112320">
+  <meta name="description" content="Local operational support for data governance and privacy workflows.">
+  <title>Data Governance &amp; Privacy Platform</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Data Governance Platform home">
+      <span class="brand-mark" aria-hidden="true">DG</span>
+      <span><strong>Governance Desk</strong><small>Data trust, made operational</small></span>
+    </a>
+    <div class="topbar-tools">
+      <label class="persona-picker" for="persona">
+        <span>Demo identity</span>
+        <select id="persona" aria-label="Choose a synthetic demo identity"></select>
+      </label>
+      <span class="local-badge"><span class="status-dot"></span> Local demo</span>
+    </div>
+  </header>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <p class="nav-label">WORKSPACE</p>
+      <nav id="navigation">
+        <button class="nav-item active" data-view="overview"><span aria-hidden="true">◫</span> Overview</button>
+        <button class="nav-item" data-view="inventory"><span aria-hidden="true">▤</span> Data inventory</button>
+        <button class="nav-item" data-view="quality"><span aria-hidden="true">⌁</span> Quality</button>
+        <button class="nav-item" data-view="privacy"><span aria-hidden="true">◎</span> Privacy requests</button>
+        <button class="nav-item" data-view="governance"><span aria-hidden="true">◇</span> Governance</button>
+        <button class="nav-item" data-view="evidence"><span aria-hidden="true">☷</span> Evidence &amp; reports</button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <p><strong>Operational support</strong><br>This tool organizes evidence and workflows. It does not determine legal compliance.</p>
+      </div>
+      <div class="sidebar-footer"><span class="status-dot"></span> Storage stays on this device</div>
+    </aside>
+
+    <main id="main" class="main-content" tabindex="-1">
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <section class="view active" id="view-overview" aria-labelledby="page-title">
+        <div class="page-heading">
+          <div><p class="eyebrow">YOUR GOVERNANCE WORKSPACE</p><h1 id="page-title">Overview</h1><p class="subtitle" id="org-summary">Loading organization…</p></div>
+          <button class="button button-secondary" id="refresh-dashboard" type="button"><span aria-hidden="true">↻</span> Refresh</button>
+        </div>
+        <div class="metric-grid" id="metric-grid" aria-label="Organization summary"></div>
+        <div class="content-grid overview-grid">
+          <article class="panel panel-wide">
+            <div class="panel-heading"><div><p class="eyebrow">DATA CATALOG</p><h2>Recent datasets</h2></div><button class="text-button" data-go="inventory">Open inventory <span aria-hidden="true">→</span></button></div>
+            <div id="dataset-cards" class="dataset-list"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">PRIVACY OPERATIONS</p><h2>Request queue</h2></div><button class="text-button" data-go="privacy">View queue <span aria-hidden="true">→</span></button></div>
+            <div id="request-summary" class="queue-list"></div>
+          </article>
+        </div>
+        <article class="panel connector-panel">
+          <div class="panel-heading"><div><p class="eyebrow">LOCAL EXAMPLES</p><h2>Simulated connectors</h2></div><span class="pill pill-simulated">All fixtures are simulated</span></div>
+          <div id="connector-cards" class="connector-grid"></div>
+        </article>
+      </section>
+
+      <section class="view" id="view-inventory" aria-labelledby="inventory-title" hidden>
+        <div class="page-heading"><div><p class="eyebrow">CATALOG &amp; LINEAGE</p><h1 id="inventory-title">Data inventory</h1><p class="subtitle">Register a simulated source, create its dataset, then classify the imported schema.</p></div></div>
+        <div class="content-grid two-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">STEP 1</p><h2>Register a source</h2></div></div>
+            <form id="source-form" class="stack-form">
+              <label>Source name<input name="name" required maxlength="100" value="Synthetic orders source"></label>
+              <label>Local connector<select name="connector" required></select></label>
+              <label>Owner<input name="owner" required maxlength="100" value="Data Operations"></label>
+              <label>Description<textarea name="description" rows="2" maxlength="500">Local synthetic fixture for governance demonstrations.</textarea></label>
+              <button class="button button-primary" type="submit">Register simulated source</button>
+            </form>
+          </article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">STEP 2</p><h2>Create a dataset</h2></div></div>
+            <form id="dataset-form" class="stack-form">
+              <label>Registered source<select name="source_id" required></select></label>
+              <label>Dataset name<input name="name" required maxlength="100" value="Synthetic order events"></label>
+              <label>Owner<input name="owner" required maxlength="100" value="Commerce Data Team"></label>
+              <label>Classification<select name="classification"><option>internal</option><option>confidential</option><option>restricted</option><option>public</option></select></label>
+              <label>Description<textarea name="description" rows="2" maxlength="500">Synthetic records used for data quality practice.</textarea></label>
+              <button class="button button-primary" type="submit">Create dataset</button>
+            </form>
+          </article>
+        </div>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">FIELD CLASSIFICATION</p><h2>Review dataset fields</h2></div><label class="compact-select">Dataset<select id="classification-dataset"></select></label></div><div id="field-classification" class="field-table"></div><div class="panel-actions"><button class="button button-primary" id="save-classification" type="button">Save field classifications</button></div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">INVENTORY</p><h2>Datasets in this organization</h2></div></div><div id="inventory-table" class="table-wrap"></div></article>
+      </section>
+
+      <section class="view" id="view-quality" aria-labelledby="quality-title" hidden>
+        <div class="page-heading"><div><p class="eyebrow">DATA OBSERVABILITY</p><h1 id="quality-title">Quality checks</h1><p class="subtitle">Run bounded rules against local synthetic rows. Results contain aggregates, never row values.</p></div></div>
+        <div class="content-grid two-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">CONFIGURE</p><h2>Add a rule</h2></div></div>
+            <form id="quality-form" class="stack-form">
+              <label>Dataset<select name="dataset_id" required></select></label>
+              <label>Rule name<input name="name" required maxlength="100" value="Order key is unique"></label>
+              <label>Rule type<select name="kind"><option value="not_null">Required value</option><option value="unique">Unique value</option><option value="allowed_values">Allowed values</option><option value="regex">Format match</option><option value="numeric_range">Numeric range</option><option value="freshness_days">Freshness window</option></select></label>
+              <label>Field<select name="field" required></select></label>
+              <div id="rule-parameters" class="parameter-box" aria-live="polite"></div>
+              <button class="button button-secondary" type="submit">Save quality rule</button>
+            </form>
+          </article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">EXECUTION</p><h2>Run checks</h2></div></div><p class="muted">The bundled fixture includes intentional duplicate, missing, out-of-range, and unrecognized values.</p><label>Dataset<select id="quality-dataset"></select></label><button class="button button-primary full-width" id="run-quality" type="button">Run quality checks</button><div id="quality-result" class="result-card" aria-live="polite"></div></article>
+        </div>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">HISTORY</p><h2>Recent rule results</h2></div></div><div id="quality-history" class="table-wrap"></div></article>
+      </section>
+
+      <section class="view" id="view-privacy" aria-labelledby="privacy-title" hidden>
+        <div class="page-heading"><div><p class="eyebrow">DATA SUBJECT RIGHTS</p><h1 id="privacy-title">Privacy requests</h1><p class="subtitle">Capture a synthetic reference, route it to a separate reviewer, and retain decision evidence.</p></div><span class="pill pill-warning">Synthetic identifiers only</span></div>
+        <div class="content-grid two-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">INTAKE</p><h2>Register a request</h2></div><span class="step-number">01</span></div>
+            <form id="privacy-form" class="stack-form">
+              <label>Subject reference<input name="subject_ref" required minlength="8" maxlength="120" autocomplete="off" placeholder="SYNTHETIC-1001"><small>Use a demo reference only. The platform stores a keyed hash.</small></label>
+              <label>Request type<select name="request_type"><option value="access">Access</option><option value="deletion">Deletion</option><option value="correction">Correction</option><option value="restriction">Restriction</option><option value="portability">Portability</option></select></label>
+              <label>Operational note<textarea name="notes" rows="2" maxlength="1000" placeholder="Synthetic demo request for review"></textarea></label>
+              <button class="button button-primary" type="submit">Submit for approval</button>
+            </form>
+          </article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">DECISION EVIDENCE</p><h2>Review workflow</h2></div><span class="step-number">02</span></div><ol class="workflow-list"><li><span>1</span><div><strong>Intake is recorded</strong><p>Subject references are stored as organization-scoped keyed hashes.</p></div></li><li><span>2</span><div><strong>A privacy officer reviews</strong><p>The creator cannot approve their own request.</p></div></li><li><span>3</span><div><strong>Fulfillment is evidenced</strong><p>The local demo records a simulated outcome and evidence digest.</p></div></li></ol></article>
+        </div>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">WORK QUEUE</p><h2>Requests awaiting action</h2></div><button class="text-button" id="refresh-requests" type="button">Refresh queue <span aria-hidden="true">↻</span></button></div><div id="privacy-queue" class="request-list"></div></article>
+      </section>
+
+      <section class="view" id="view-governance" aria-labelledby="governance-title" hidden>
+        <div class="page-heading"><div><p class="eyebrow">CONTROL PLANE</p><h1 id="governance-title">Governance controls</h1><p class="subtitle">Glossary, contracts, access policy, consent, lineage, impact reviews, exceptions, and retention.</p></div></div>
+        <div class="content-grid two-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">BUSINESS GLOSSARY</p><h2>Add a term</h2></div></div><form id="glossary-form" class="stack-form"><label>Term<input name="name" required maxlength="100" value="Synthetic customer reference"></label><label>Definition<textarea name="definition" rows="2" required maxlength="1000">Non-production join key used in the local sample.</textarea></label><label>Owner<input name="owner" required maxlength="100" value="Data Governance"></label><button class="button button-secondary" type="submit">Save glossary term</button></form><div id="glossary-list" class="compact-list"></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">DATA CONTRACT</p><h2>Create a version</h2></div></div><form id="contract-form" class="stack-form"><label>Dataset<select name="dataset_id" required></select></label><label>Change note<input name="change_note" required maxlength="160" value="Clarify schema ownership"></label><button class="button button-secondary" type="submit">Create next contract version</button></form><div id="contract-list" class="compact-list"></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">ACCESS POLICIES</p><h2>Set a role decision</h2></div></div><form id="policy-form" class="stack-form"><label>Dataset<select name="dataset_id" required></select></label><label>Role<select name="role"><option>analyst</option><option>viewer</option><option>steward</option><option>privacy_officer</option></select></label><label>Action<select name="action"><option value="read">Read catalog</option><option value="quality.run">Run quality</option><option value="export">Export</option></select></label><label>Decision<select name="decision"><option>allow</option><option>deny</option></select></label><button class="button button-secondary" type="submit">Save policy</button></form><div id="policy-list" class="compact-list"></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">CONSENT &amp; PURPOSE</p><h2>Record a synthetic consent</h2></div></div><form id="consent-form" class="stack-form"><label>Subject reference<input name="subject_ref" required minlength="8" maxlength="120" value="SYNTHETIC-CONSENT-01"></label><label>Purpose<input name="purpose" required maxlength="100" value="Support quality review"></label><label>Status<select name="status"><option>granted</option><option>revoked</option></select></label><label>Duration in days<input name="duration_days" type="number" min="1" max="3650" value="365"></label><button class="button button-secondary" type="submit">Record consent status</button></form><div id="consent-list" class="compact-list"></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">IMPACT ASSESSMENT</p><h2>Document an assessment</h2></div></div><form id="impact-form" class="stack-form"><label>Dataset<select name="dataset_id" required></select></label><label>Assessment title<input name="title" required maxlength="100" value="Synthetic data impact review"></label><label>Risk level<select name="risk_level"><option>low</option><option selected>medium</option><option>high</option></select></label><label>Controls<textarea name="controls" rows="2" required maxlength="1000">Synthetic fixtures only; role-scoped access; subject references are hashed.</textarea></label><button class="button button-secondary" type="submit">Save draft assessment</button></form><div id="impact-list" class="compact-list"></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">POLICY EXCEPTION</p><h2>Request an exception</h2></div></div><form id="exception-form" class="stack-form"><label>Dataset<select name="dataset_id" required></select></label><label>Category<input name="category" required maxlength="100" value="Temporary quality waiver"></label><label>Justification<textarea name="justification" rows="2" required maxlength="1000">Synthetic demonstration with a defined review window.</textarea></label><label>Expiry date<input name="expires_at" type="date" required></label><button class="button button-secondary" type="submit">Submit exception for review</button></form><div id="exception-list" class="compact-list"></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">RETENTION</p><h2>Organization policy</h2></div></div><form id="retention-form" class="stack-form"><label>Retention period in days<input name="retention_days" type="number" min="1" max="36500" required></label><p class="muted">Manual purge removes expired consent and exports plus closed requests and audit events older than this window.</p><button class="button button-secondary" type="submit">Update retention</button><button class="button button-danger" id="purge-expired" type="button">Apply retention now</button></form><div id="retention-summary" class="compact-list"></div></article>
+        </div>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">LINEAGE</p><h2>Connect datasets</h2></div></div><form id="lineage-form" class="inline-form"><label>Upstream<select name="upstream_id" required></select></label><label>Downstream<select name="downstream_id" required></select></label><label>Transformation<input name="transformation" required maxlength="500" value="Synthetic local transformation"></label><button class="button button-secondary" type="submit">Add lineage edge</button></form><div id="lineage-list" class="compact-list"></div></article>
+      </section>
+
+      <section class="view" id="view-evidence" aria-labelledby="evidence-title" hidden>
+        <div class="page-heading"><div><p class="eyebrow">AUDITABLE OUTPUTS</p><h1 id="evidence-title">Evidence &amp; reports</h1><p class="subtitle">Inspect event hashes, verify the local chain, and export minimized operational summaries.</p></div></div>
+        <div class="content-grid two-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">INTEGRITY</p><h2>Audit chain</h2></div><button class="button button-secondary" id="verify-audit" type="button">Verify chain</button></div><div id="audit-verification" class="verification-card"></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">EXPORT</p><h2>Create a report</h2></div></div><form id="export-form" class="stack-form"><label>Report scope<select name="scope"><option value="catalog">Catalog</option><option value="quality">Quality aggregates</option><option value="privacy">Privacy workflow metadata</option><option value="approvals">Approval evidence</option><option value="audit">Audit trail</option></select></label><label>Format<select name="format"><option>json</option><option>csv</option></select></label><button class="button button-primary" type="submit">Create audited export</button></form><div id="export-result" class="result-card"></div></article>
+        </div>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">RECENT EVENTS</p><h2>Audit log</h2></div><button class="text-button" id="refresh-audit" type="button">Refresh <span aria-hidden="true">↻</span></button></div><div id="audit-table" class="table-wrap"></div></article>
+      </section>
+      <footer class="page-footer"><span>Local-first demonstration · Synthetic data only</span><span>Version 0.1.0</span></footer>
+    </main>
+  </div>
+</body>
+</html>
