@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data-governance-privacy-platform"
+version = "1.0.0"
+description = "Local-first data governance and privacy operations support platform"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+dgpp = "dgpp.cli:main"
+govprivacy-platform = "govprivacy.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dgpp = ["web/*.html", "web/*.css", "web/*.js"]
+
+[tool.setuptools.data-files]
+"share/data-governance-privacy-platform/govprivacy-web" = ["web/index.html", "web/app.js", "web/styles.css"]
+"share/data-governance-privacy-platform/dgpp-web" = ["src/dgpp/web/index.html", "src/dgpp/web/app.js", "src/dgpp/web/styles.css"]
