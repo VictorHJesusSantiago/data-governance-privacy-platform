@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123d35">
+<meta name="description" content="Catálogo local de dados, qualidade e operações de privacidade com dados sintéticos.">
+<title>Governança de Dados | DGPP</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+<header class="topbar">
+<div class="brand-block">
+<div class="brand-mark" aria-hidden="true">G</div>
+<div>
+<p class="eyebrow">DEMO LOCAL · DADOS SINTÉTICOS</p>
+<h1>Governança de Dados</h1>
+</div>
+</div>
+<div id="identity-panel" class="identity-panel" hidden>
+<span id="identity-label" class="identity-label"></span>
+<button id="logout-button" class="button button-quiet" type="button">Sair</button>
+</div>
+</header>
+<noscript>
+<div class="notice notice-caution" role="alert">
+<strong>JavaScript is required to use the local workspace.</strong>
+<p>The API remains available to authenticated local clients, but the browser workflow needs its bundled script enabled.</p>
+</div>
+</noscript>
+<main id="main-content">
+<section id="login-view" class="login-layout" aria-labelledby="login-title">
+<div class="login-story">
+<p class="eyebrow">CATÁLOGO · QUALIDADE · PRIVACIDADE</p>
+<h2 id="login-title">Uma visão clara das decisões sobre seus dados.</h2>
+<p>Organize ativos e políticas, acompanhe verificações de qualidade e registre decisões com evidências verificáveis.</p>
+<div class="notice notice-caution">
+<strong>Ambiente demonstrativo</strong>
+<p>Fontes e registros são simulados. A plataforma apoia operações humanas e não determina conformidade legal.</p>
+</div>
+</div>
+<form id="login-form" class="panel login-card">
+<p class="eyebrow">ACESSO LOCAL</p>
+<h2>Entrar na plataforma</h2>
+<label for="login-username">Conta de demonstração</label>
+<select id="login-username" name="username" required></select>
+<label for="login-password">Senha demonstrativa</label>
+<input id="login-password" name="password" type="password" autocomplete="current-password" required>
+<p id="login-hint" class="field-hint"></p>
+<button class="button button-primary button-wide" type="submit">Entrar</button>
+<p id="login-error" class="form-error" role="alert"></p>
+</form>
+</section>
+<section id="application-view" class="application-layout" hidden>
+<aside class="sidebar" aria-label="Navegação principal">
+<p class="eyebrow nav-caption">ÁREAS DE TRABALHO</p>
+<nav id="main-navigation" class="main-navigation">
+<button class="nav-button" type="button" data-view="dashboard">Visão geral</button>
+<button class="nav-button" type="button" data-view="inventory">Inventário</button>
+<button class="nav-button" type="button" data-view="quality">Qualidade</button>
+<button class="nav-button" type="button" data-view="privacy">Privacidade</button>
+<button class="nav-button" type="button" data-view="policies">Políticas</button>
+<button class="nav-button" type="button" data-view="approvals">Aprovações</button>
+<button class="nav-button" type="button" data-view="reports">Relatórios</button>
+</nav>
+<div class="sidebar-note">
+<span class="status-dot" aria-hidden="true"></span>
+<span>Conectores simulados</span>
+</div>
+<details class="sidebar-guide">
+<summary>Como funciona esta demonstração</summary>
+<ol>
+<li>Cadastre uma fonte local e um conjunto de dados sintético.</li>
+<li>Classifique os campos e atribua regras de qualidade.</li>
+<li>Registre solicitações usando referências sintéticas.</li>
+<li>Encaminhe decisões para um perfil de aprovação separado.</li>
+<li>Exporte relatórios operacionais com trilha de auditoria.</li>
+</ol>
+<p>A plataforma organiza evidências para revisão humana. Ela não determina conformidade legal.</p>
+</details>
+</aside>
+<div class="workspace-column">
+<div class="workspace-heading">
+<div>
+<p class="eyebrow">ESPAÇO DA ORGANIZAÇÃO</p>
+<h2 id="view-heading">Visão geral</h2>
+</div>
+<button id="refresh-button" class="button button-secondary" type="button">Atualizar</button>
+</div>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<section id="workspace" class="workspace-content" aria-label="Conteúdo da área selecionada"></section>
+</div>
+</section>
+</main>
+<footer class="page-footer">
+<span>DGPP · Suporte operacional de governança</span>
+<span>Somente dados sintéticos · Persistência local</span>
+</footer>
+</body>
+</html>
