@@ -122,6 +122,7 @@ class GovernanceHandler(BaseHTTPRequestHandler):
             "/api/connectors": "connectors",
             "/api/reports/export": "report-export",
             "/api/reports/catalog-coverage": "catalog-coverage",
+            "/api/reports/control-assurance": "control-assurance",
             "/api/audit/export": "audit-export",
             "/api/sources": "sources",
             "/api/datasets": "datasets",
@@ -351,6 +352,7 @@ class GovernanceHandler(BaseHTTPRequestHandler):
             "/api/glossary": lambda: self.platform.create_glossary_term(principal, body),
             "/api/contracts": lambda: self.platform.create_contract(principal, body),
             "/api/contracts/compare": lambda: self.platform.compare_contract_versions(principal, body),
+            "/api/reports/control-assurance": lambda: self.platform.control_assurance(principal),
             "/api/quality/rules": lambda: self.platform.create_quality_rule(principal, body),
             "/api/quality/run": lambda: self.platform.run_quality(principal, str(body.get("dataset_id", ""))),
             "/api/lineage": lambda: self.platform.create_lineage(principal, body),
@@ -365,7 +367,7 @@ class GovernanceHandler(BaseHTTPRequestHandler):
             "/api/access/evaluate": lambda: self.platform.evaluate_access(principal, body),
         }
         if path in fixed_posts:
-            created = path not in {"/api/quality/run", "/api/access/evaluate", "/api/contracts/compare", "/api/lineage/impact"}
+            created = path not in {"/api/quality/run", "/api/access/evaluate", "/api/contracts/compare", "/api/lineage/impact", "/api/reports/control-assurance"}
             return fixed_posts[path](), 201 if created else 200
 
         patterns = (

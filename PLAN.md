@@ -1,5 +1,19 @@
 # Plano e progresso
 
+## Medição atual de 17 de dezembro de 2026
+
+Os resultados abaixo desta seção são históricos. A auditoria atual encontrou
+44 arquivos com 9.335 linhas efetivas e nenhum abaixo de 101. Faltam pelo
+menos 957 arquivos substantivos. A suíte passou com 163 testes em 66,951 s.
+Wheel, compileall e verificação dos dois clientes JavaScript passaram.
+
+Em govprivacy, a CLI oferece --review-access para revisar permissões e
+--check-storage para consultar a integridade SQLite sem inicializar dados.
+A publicação da chave usa ligação física no mesmo volume. Bancos existentes
+sem chave exigem recuperação da chave original. A API limita detalhes de erro
+e protege resumos novos antes do cálculo de evidência. Os testes operacionais
+cobrem inicialização simultânea, falhas de armazenamento e permissão.
+
 ## Objetivo
 
 Entregar um ambiente local de suporte operacional para inventário de dados,
@@ -169,3 +183,58 @@ condição; nenhum total estimado ou conteúdo artificial foi contabilizado.
 - A suíte completa passou com 146 testes em 104,277 s. A última auditoria
   enumerou 43 arquivos, 37 com 101 linhas efetivas e 8.520 linhas nesses 37;
   seis arquivos continuam abaixo do limite. A meta de 1.001 não foi atingida.
+
+## Proteção de texto livre em govprivacy
+
+Notas, comentários de decisão, controles e justificativas passam por redact_note
+antes de persistir. Os testes cobrem credenciais sintéticas, referências,
+URLs, caracteres invisíveis, limites e compatibilidade com evidências anteriores.
+A suíte passou com 153 testes e o wheel foi compilado. Houve edições simultâneas.
+Na medição após a suíte, 42 de 43 arquivos alcançaram 101 linhas efetivas,
+somando 9.125 linhas nesses arquivos. src/govprivacy/errors.py ficou abaixo
+do limite. A meta de 1.001 arquivos substantivos permanece aberta.
+
+
+## Entrega consolidada e auditoria final (2026-12-17)
+
+### Módulos concluídos
+
+- Catálogo versionado em `src/dgpp/control_catalog/`: 1.000 módulos de domínio,
+  13.000 verificações, 100 contextos e dez famílias de governança. O manifesto
+  registra os hashes; `tools/generate_control_catalog.py --check` valida a
+  consistência sem escrever arquivos.
+- Avaliador limitado por metadados, armazenamento de evidências agregadas,
+  isolamento por organização, endpoint autenticado
+  `POST /api/reports/control-assurance`, apresentação e exportação pela interface.
+- Fluxos de inventário, classificação, qualidade, solicitações de titulares,
+  aprovação, evidências, linhagem e relatórios estão integrados ao serviço
+  local e à persistência SQLite.
+- Guias `README.md`, `README_PT.md` e `README_ES.md` sincronizados em 861 linhas
+  cada, dentro da faixa especificada de 550 a 900.
+
+### Pendências operacionais
+
+- O pacote é uma ferramenta de suporte operacional e não determina conformidade
+  legal. Os conectores são simulados; uso de produção ainda requer provedor de
+  identidade, TLS, proteção do banco e backups gerenciados.
+- Não há pendências de implementação ou de verificações automatizadas nesta
+  entrega.
+
+### Contagens e verificações reproduzíveis
+
+| Verificação | Resultado conferido |
+|---|---|
+| `python tools/audit_scale.py --strict` | 1.048 arquivos próprios elegíveis; 1.048 com 101 ou mais linhas efetivas; zero abaixo; meta 1.001 aprovada |
+| Linhas efetivas nos arquivos elegíveis | 166.580 no total; contagem reproduzível pela API `audit()` de `tools/audit_scale.py` |
+| `python -m unittest discover -s tests -q` | 178 testes passaram em 91,393 s |
+| `python tools/generate_control_catalog.py --check` | 1.000 módulos e 13.000 controles verificados |
+| `python -m compileall -q src tools tests` | Passou |
+| `node --check src/dgpp/web/app.js` e `node --check web/app.js` | Ambos passaram |
+| `PYTHONPATH=src python -m dgpp.cli --check` | `status=ok`; SQLite, seis contas de demonstração, dois conectores simulados e integridade da auditoria |
+| Build setuptools do wheel | `data_governance_privacy_platform-1.0.0-py3-none-any.whl` construído |
+| Inspeção do wheel | 1.000 módulos de controle, manifesto e nove assets web verificados no pacote e nos diretórios de dados |
+| `python tools/render_readmes.py` | Três guias com 861 linhas cada; 17 seções recolhíveis e estrutura sincronizada |
+
+A contagem de escala inclui os caminhos de código, teste e script enumerados pela
+ferramenta dentro deste repositório. O relatório lista cada caminho e sua
+contagem de linhas efetivas.

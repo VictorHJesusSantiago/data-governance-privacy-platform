@@ -21,7 +21,7 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-dgpp = ["web/*.html", "web/*.css", "web/*.js"]
+dgpp = ["web/*.html", "web/*.css", "web/*.js", "control_catalog/*.json"]
 
 [tool.setuptools.data-files]
 "share/data-governance-privacy-platform/govprivacy-web" = ["web/index.html", "web/app.js", "web/styles.css"]
