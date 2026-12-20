@@ -11,6 +11,7 @@ from typing import Any
 
 from .connectors import mask_value, public_connectors, read_synthetic_rows
 from .coverage import COLLECTIONS as COVERAGE_COLLECTIONS, assess_coverage
+from .control_catalog import evaluate_catalog
 from .contract_diff import compare_contracts
 from .lineage_impact import analyze_lineage
 from .lineage_graph import LineageGraph, MAX_LINEAGE_RECORDS
@@ -135,6 +136,90 @@ class GovernanceService:
             for name in COVERAGE_COLLECTIONS
         }
         return assess_coverage(records, totals)
+
+    @staticmethod
+    def _minimize_control_metadata(key: str, value: Any) -> Any:
+        """Replace free text with a shape or keyed-independent digest before analysis."""
+
+        if key in {"name", "term"} and isinstance(value, str):
+            return hashlib.sha256(value.strip().casefold().encode("utf-8")).hexdigest()
+        if key == "owner":
+            return "assigned" if isinstance(value, str) and value.strip() else ""
+        if key in {"definition", "change_note", "purpose", "scope_note", "field"}:
+            if isinstance(value, str):
+                return "x" * min(len(value.strip()), 500)
+            return value
+        if key in {"allowed_values", "related_terms"} and isinstance(value, list):
+            return [
+                hashlib.sha256(str(item).casefold().encode("utf-8")).hexdigest()
+                for item in value[:64]
+            ]
+        return value
+
+    def control_assurance(self, principal: Principal) -> dict[str, Any]:
+        """Run the local versioned controls on projected tenant metadata only."""
+
+        self._require(principal, "report.export")
+        controls = {
+            "sources": ("name", "owner", "connector_id", "simulated", "status"),
+            "datasets": ("name", "owner", "source_id", "connector_id", "classification", "fields", "domain"),
+            "glossary": ("term", "definition", "owner", "classification", "related_terms"),
+            "lineage": ("source_id", "dataset_id", "operation"),
+            "contracts": ("dataset_id", "version", "status", "schema", "created_by", "change_note"),
+            "quality_rules": ("dataset_id", "field", "rule_type", "enabled", "minimum", "allowed_values", "name"),
+            "quality_runs": ("dataset_id", "row_count", "rule_count", "score", "status"),
+            "access_policies": ("name", "dataset_id", "roles", "maximum_classification", "purpose", "status"),
+            "retention_policies": ("name", "target_collection", "retention_days", "status", "scope_note"),
+            "masking_policies": ("name", "dataset_id", "field", "mode", "purpose", "status"),
+            "consents": ("status", "captured_at"),
+            "privacy_requests": ("request_type", "status", "received_at", "due_in_days", "approval_id", "evidence_id"),
+            "impact_assessments": ("dataset_id", "status"),
+            "exceptions": ("status", "approval_id"),
+            "approvals": ("request_id", "status", "decision", "reason_code"),
+        }
+        totals = self.storage.organization_summary(principal.organization_id)
+        projected: dict[str, list[dict[str, Any]]] = {}
+        coverage: dict[str, dict[str, Any]] = {}
+        for collection, allowed_fields in controls.items():
+            records = self.storage.list_records(principal.organization_id, collection, 500)
+            rows: list[dict[str, Any]] = []
+            for record in records:
+                row = {
+                    key: self._minimize_control_metadata(key, record[key])
+                    for key in allowed_fields
+                    if key in record
+                }
+                row["id"] = record.get("id")
+                row["collection"] = record.get("collection")
+                row["created_at"] = record.get("created_at")
+                row["updated_at"] = record.get("updated_at")
+                for nested_name in ("fields", "schema"):
+                    nested = row.get(nested_name)
+                    if isinstance(nested, list):
+                        row[nested_name] = [
+                            {
+                                "name": f"field_{index + 1:02d}",
+                                **{
+                                    key: field[key]
+                                    for key in ("type", "classification")
+                                    if key in field
+                                },
+                            }
+                            for index, field in enumerate(nested[:64])
+                            if isinstance(field, dict)
+                        ]
+                rows.append(row)
+            organization_count = int(totals.get(collection, 0))
+            projected[collection] = rows
+            coverage[collection] = {
+                "sampled_count": len(rows),
+                "record_count": organization_count,
+                "partial": organization_count > len(rows),
+            }
+        snapshot = {"organization_id": principal.organization_id, "collections": projected}
+        report = evaluate_catalog(snapshot, principal.organization_id, coverage, utc_now())
+        report["organization"] = self._organization_name(principal.organization_id)
+        return self._create_record(principal, "control_runs", report, "control.assurance.completed")
 
     def _organization_name(self, organization_id: str) -> str:
         with self.storage.transaction() as connection:
@@ -805,6 +890,7 @@ class GovernanceService:
         self._require(principal, "report.export")
         counts = self.storage.organization_summary(principal.organization_id)
         runs = self.storage.list_records(principal.organization_id, "quality_runs", 50)
+        controls = self.storage.list_records(principal.organization_id, "control_runs", 10)
         report = {
             "generated_at": utc_now(),
             "organization": self._organization_name(principal.organization_id),
@@ -814,6 +900,18 @@ class GovernanceService:
                 for run in runs
             ],
             "privacy_request_statuses": self._status_counts(principal, "privacy_requests"),
+            "latest_control_assurance": [
+                {
+                    key: run[key]
+                    for key in (
+                        "id", "catalog_version", "generated_at", "pack_count",
+                        "check_count", "passed_count", "attention_count",
+                        "not_applicable_count", "findings_truncated", "created_at",
+                    )
+                    if key in run
+                }
+                for run in controls
+            ],
             "legal_assessment": "Operational support report; it does not determine legal compliance.",
         }
         self._audit(principal, "report.exported", "report", "aggregate", {"quality_run_count": len(runs)})
