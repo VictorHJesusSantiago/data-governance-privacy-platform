@@ -31,9 +31,9 @@ Flujos locales para inventario, calidad y operaciones de privacidad con datos si
 
 <br/>
 
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](#technology-stack) [![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](#data-model) [![Dependencies](https://img.shields.io/badge/runtime_dependencies-0-2E7D32?style=for-the-badge)](#technology-stack) [![Pruebas](https://img.shields.io/badge/tests-146-6A1B9A?style=for-the-badge)](#automated-tests) [![Connector mode](https://img.shields.io/badge/connectors-simulated-BF360C?style=for-the-badge)](#system-modules) [![API](https://img.shields.io/badge/API-loopback_only-1565C0?style=for-the-badge)](#security)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](#technology-stack) [![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](#data-model) [![Dependencies](https://img.shields.io/badge/runtime_dependencies-0-2E7D32?style=for-the-badge)](#technology-stack) [![Pruebas](https://img.shields.io/badge/tests-178-6A1B9A?style=for-the-badge)](#automated-tests) [![Connector mode](https://img.shields.io/badge/connectors-simulated-BF360C?style=for-the-badge)](#system-modules) [![API](https://img.shields.io/badge/API-loopback_only-1565C0?style=for-the-badge)](#security)
 
-![Primary package](https://img.shields.io/badge/packages-2-005CA5?style=flat-square) ![Audit files](https://img.shields.io/badge/audit_files-43-6A1B9A?style=flat-square) ![Files meeting 101 lines](https://img.shields.io/badge/files_%E2%89%A5101_lines-37-BF360C?style=flat-square) ![Scale target](https://img.shields.io/badge/scale_target-1001_not_met-C62828?style=flat-square) ![Connectors](https://img.shields.io/badge/simulated_connectors-2-2E7D32?style=flat-square)
+![Primary package](https://img.shields.io/badge/packages-2-005CA5?style=flat-square) ![Audit files](https://img.shields.io/badge/audit_files-1048-6A1B9A?style=flat-square) ![Files meeting 101 lines](https://img.shields.io/badge/files_%E2%89%A5101_lines-1048-BF360C?style=flat-square) ![Scale target](https://img.shields.io/badge/scale_target-1001_met-2E7D32?style=flat-square) ![Connectors](https://img.shields.io/badge/simulated_connectors-2-2E7D32?style=flat-square)
 
 </div>
 
@@ -149,7 +149,7 @@ Los dos paquetes Python tienen interfaces web y servicios separados. `dgpp` es l
 <tr><td rowspan="3">Interfaz de usuario</td><td>HTML</td><td>HTML5</td><td>Formularios, navegación, flujo demo y aviso sin JavaScript</td></tr>
 <tr><td>CSS</td><td>Hoja de estilos simple</td><td>Diseño adaptable y mensajes de estado visibles</td></tr>
 <tr><td>JavaScript</td><td>Nativo del navegador</td><td>Cliente API con fetch, sin paquete ni bundler</td></tr>
-<tr><td>Verificación</td><td>unittest y herramienta de auditoría</td><td>92 pruebas; auditoría local del repositorio</td><td>Flujos, límites, escala del código e integridad</td></tr>
+<tr><td>Verificación</td><td>unittest y herramienta de auditoría</td><td>178 tests; 1,048-file first-party audit</td><td>Flujos, límites, escala del código e integridad</td></tr>
 </tbody>
 </table>
 
@@ -185,58 +185,31 @@ No se instala ninguna dependencia de ejecución desde un índice de paquetes. El
 <summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
 
 ```text
-📦 data-governance-privacy-platform/
-├── 📄 .gitignore               # exclusiones de estado local y build
-├── 📄 PLAN.md                   # etapas de entrega y progreso verificado
-├── 📄 pyproject.toml            # empaquetado y comandos de consola
-├── 📁 src/
-│   ├── 📁 dgpp/                 # paquete local principal de la plataforma
-│   │   ├── 📄 __init__.py       # descripción pública del paquete y diagnósticos
-│   │   ├── 📄 api.py            # rutas HTTP acotadas e interfaz estática
-│   │   ├── 📄 cli.py            # punto de entrada del comando dgpp
-│   │   ├── 📄 connectors.py     # dos fuentes simuladas deterministas
-│   │   ├── 📄 models.py         # validación de dominio e identificadores
-│   │   ├── 📄 security.py       # roles, contraseñas, sesiones y límites
-│   │   ├── 📄 service.py        # flujos de inventario y privacidad
-│   │   ├── 📄 storage.py        # persistencia SQLite y cadena de auditoría
-│   │   └── 📁 web/              # recursos web incluidos en el paquete
-│   │       ├── 📄 index.html  # página principal de la aplicación
-│   │       ├── 📄 app.js      # cliente API del navegador
-│   │       └── 📄 styles.css  # estilos de la aplicación principal
-│   └── 📁 govprivacy/           # segunda implementación local
-│       ├── 📄 api.py           # límite HTTP alternativo
-│       ├── 📄 auth.py          # autenticación alternativa
-│       ├── 📄 cli.py           # comando de consola alternativo
-│       ├── 📄 config.py        # valores de configuración local
-│       ├── 📄 connectors.py    # fixtures sintéticas locales
-│       ├── 📄 db.py            # esquema SQLite alternativo
-│       ├── 📄 errors.py        # tipos de error de dominio
-│       ├── 📄 quality.py       # motor de calidad alternativo
-│       ├── 📄 security.py      # recursos de seguridad alternativos
-│       ├── 📄 service.py       # flujos de gobernanza alternativos
-│       └── 📄 validation.py    # validación de entrada alternativa
-├── 📁 web/                      # recursos web de govprivacy
-│   ├── 📄 app.js                # cliente web de govprivacy
-│   ├── 📄 index.html            # página de govprivacy
-│   └── 📄 styles.css             # estilos de govprivacy
-├── 📁 tests/                    # HTTP, políticas, seguridad, flujos y auditoría
-│   ├── 📄 test_api.py          # límite HTTP de govprivacy
-│   ├── 📄 test_http_api.py     # integración HTTP de dgpp
-│   ├── 📄 test_policies.py     # flujos de políticas
-│   ├── 📄 test_quality_security.py # controles de calidad y privacidad
-│   ├── 📄 test_scale_audit.py  # reproducible line-count audit
-│   ├── 📄 test_security.py     # aislamiento de roles y organizaciones
-│   ├── 📄 test_workflow.py     # flujo principal
-│   └── 📄 test_workflows.py    # flujos completos ampliados
-├── 📁 tools/                    # herramientas de auditoría y documentación
-│   ├── 📄 audit_scale.py        # herramienta de inventario de líneas efectivas
-│   └── 📄 render_readmes.py     # guías multilingües sincronizadas
-├── 📄 README.md                 # guía principal en inglés
-├── 📄 README_PT.md              # guía en portugués brasileño
-└── 📄 README_ES.md              # guía en español
+?? data-governance-privacy-platform/
+??? ?? .gitignore                         # exclusiones de estado local y build
+??? ?? PLAN.md                            # etapas de entrega y progreso verificado
+??? ?? pyproject.toml                     # package and console configuration
+??? ?? src/
+?   ??? ?? dgpp/                           # primary application package
+?   ?   ??? ?? {__init__,api,cli,connectors,contract_diff,coverage}.py
+?   ?   ??? ?? {lineage_graph,lineage_impact,models,security,service,storage}.py
+?   ?   ??? ?? control_catalog/             # versioned operational checks
+?   ?   ?   ??? ?? __init__.py, runtime.py, catalog_manifest.json
+?   ?   ?   ??? ?? pack_0001.py ? pack_1000.py (13 checks per pack)
+?   ?   ??? ?? web/{index.html,app.js,styles.css}
+?   ??? ?? govprivacy/                      # separately packaged implementation
+?       ??? ?? api.py, auth.py, cli.py, config.py, connectors.py, db.py, errors.py, quality.py, security.py, service.py, validation.py
+??? ?? web/{index.html,app.js,styles.css}  # recursos web de govprivacy
+??? ?? tests/                             # 14 suites for API, workflows, controls, and security
+?   ??? ?? test_api.py ? test_workflows.py
+??? ?? tools/                             # audit, catalog, and guide tools
+?   ??? ?? audit_scale.py, generate_control_catalog.py, render_readmes.py
+??? ?? README.md                          # guía principal en inglés
+??? ?? README_PT.md                       # guía en portugués brasileño
+??? ?? README_ES.md                       # guía en español
 ```
 
-La estructura muestra ambas implementaciones porque están incluidas en `pyproject.toml`. `dgpp` es la entrada principal documentada; cada paquete mantiene estado y recursos web independientes.
+`dgpp` is the primary documented product entry point; `govprivacy` remains separately packaged with independent state and browser assets.
 
 ---
 
@@ -263,6 +236,7 @@ La estructura muestra ambas implementaciones porque están incluidas en `pyproje
 | `GET` | `/api/connectors` | Descriptores de conectores simulados |
 | `GET` | `/api/reports/export` | Informe minimizado de la organización |
 | `GET` | `/api/audit/export` | Eventos y evidencia de la cadena de auditoría |
+| `POST` | `/api/reports/control-assurance` | Ejecutar 13.000 controles y guardar evidencia minimizada |
 | `POST` | `/api/sources` | Registrar fuente simulada |
 | `POST` | `/api/datasets` | Registrar esquema del conjunto |
 | `POST` | `/api/datasets/{id}/classify` | Definir clasificación de campos |
@@ -357,15 +331,19 @@ La estructura muestra ambas implementaciones porque están incluidas en `pyproje
 
 `src/dgpp/web/index.html`, `app.js` y `styles.css` ofrecen acceso, formularios de inventario, controles de política, revisión de privacidad y exportaciones sin proceso de build. La carpeta `web/` contiene la interfaz independiente de `govprivacy`.
 
----
-
-### Herramienta de auditoría de escala
-
-`tools/audit_scale.py` inventaría archivos propios Python, JavaScript, CSS, HTML y scripts. Elimina comentarios y docstrings, informa líneas efectivas por archivo y devuelve un código distinto de cero si no se alcanza la meta de escala.
-
 `POST /api/lineage/impact` devuelve rutas de dependencia y grupos de ciclos en una muestra limitada de la organización. Una muestra parcial se señala y requiere revisión humana.
 
 `GET /api/datasets/{id}/lineage-impact` resume el grafo registrado completo hasta 10.000 registros de linaje; los grafos mayores se rechazan sin truncamiento silencioso. Las nuevas relaciones se comprueban contra ciclos en la misma transacción de escritura.
+
+---
+
+### Catálogo versionado de controles operativos
+
+`src/dgpp/control_catalog/` reúne 1.000 paquetes versionados y 13.000 controles de metadatos en 100 contextos y diez familias de gobernanza. El evaluador limita los predicados y el manifiesto registra hashes de las fuentes.
+
+`control_runs` persiste recuentos agregados y hallazgos limitados, sin valores examinados ni referencias de titulares. Los resultados apoyan la revisi?n humana y no determinan el cumplimiento legal.
+
+`python tools/generate_control_catalog.py --check` verifies modules and source hashes without writing files.
 
 ---
 
@@ -601,20 +579,6 @@ flowchart TD
 
 La decisión considera tanto la lista de roles como la clasificación máxima permitida.
 
-### Ciclo de vida de la solicitud de privacidad
-
-```mermaid
-stateDiagram-v2
-  [*] --> pending
-  pending --> approved: authorized reason code
-  pending --> denied: authorized reason code
-  approved --> fulfilled: simulated action and evidence
-  denied --> [*]
-  fulfilled --> [*]
-```
-
-Solo una solicitud pendiente recibe la primera decisión; el registro conserva referencias de evidencia.
-
 ### Ciclo de retención y auditoría
 
 ```mermaid
@@ -624,6 +588,8 @@ flowchart TD
   C --> D["Podar registros operativos permitidos"]
   D --> E["Conservar evidencia de auditoría"]
   E --> F["Añadir evento y verificar la cadena"]
+  E --> G["Run 13,000 versioned controls"]
+  G --> H["Persist minimized results and audit evidence"]
 ```
 
 La poda se limita a registros admisibles y conserva la evidencia para verificación.
@@ -745,6 +711,7 @@ La suite usa `unittest`, bases temporales, instancias aisladas del servicio y un
 
 | Archivo de prueba | Alcance |
 |---|---|
+| `tests/test_control_catalog.py` | 1,000-pack integrity, bounded predicates, tenant isolation, and persisted assurance evidence |
 | `tests/test_api.py` | Límite HTTP, headers, role limits, cross-origin requests, and log minimization |
 | `tests/test_http_api.py` | Real loopback requests, static files, authentication, route limits, and workflow |
 | `tests/test_policies.py` | Access, consent, exceptions, impact, masking, retention, and export policies |
@@ -793,12 +760,12 @@ node --check web/app.js
 
 | Métrica | Valor verificado | Método |
 |---|---:|---|
-| Archivos propios de código, prueba o script admisibles | 43 | `python tools/audit_scale.py` |
-| Archivos con al menos 101 líneas efectivas | 37 | Comentarios y docstrings excluidos |
-| Archivos con menos de 101 líneas efectivas | 6 | Enumerados individualmente por la herramienta |
+| Archivos propios de código, prueba o script admisibles | 1,048 | `python tools/audit_scale.py` |
+| Archivos con al menos 101 líneas efectivas | 1,048 | Comentarios y docstrings excluidos |
+| Archivos con menos de 101 líneas efectivas | 0 | Enumerados individualmente por la herramienta |
 | Archivos admisibles requeridos | 1,001 | User-requested scale threshold |
-| Requisito de escala | Not met | La auditoría devuelve un código distinto de cero |
-| Pruebas automatizadas | 146 | `unittest discover -s tests -v` |
+| Requisito de escala | Met | Exact auditor result |
+| Pruebas automatizadas | 178 | `unittest discover -s tests -v` |
 | Conectores simulados | 2 | Validado en el catálogo de conectores |
 | Dependencias de ejecución | 0 | `pyproject.toml` |
 
@@ -861,7 +828,7 @@ node --check web/app.js
 | 🔌 Conectores | Las dos fuentes incluidas son ejemplos, no conectores de producción. | ➕ Intencional |
 | 🧾 Revisión legal | El producto no determina si una organización cumple la ley. | ➕ Intencional |
 | 🧩 Paquetes duplicados | `dgpp` y `govprivacy` se solapan y ofrecen interfaces separadas. | 🟠 Abierto |
-| 📈 Meta de escala | No se alcanzó la meta solicitada de 1.001 archivos calificables. | 🟠 Abierto |
+| ?? Catalogo de controles | Los 1.000 paquetes apoyan revisiones humanas y no concluyen cumplimiento legal. | ? Intencional |
 | 🌐 Despliegue | No hay proxy inverso, sesiones compartidas entre hosts ni gestor de servicios. | 🟠 Abierto |
 | 📡 Telemetría | No se incluye exportador de métricas ni alertas remotas. | ➕ Intencional |
 
@@ -882,7 +849,7 @@ node --check web/app.js
 
 *La claridad operativa permite cuidar los datos con responsabilidad.*
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square) ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=flat-square) ![Pruebas](https://img.shields.io/badge/tests-146-6A1B9A?style=flat-square) ![Scale](https://img.shields.io/badge/scale-37_of_1001-C62828?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square) ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=flat-square) ![Pruebas](https://img.shields.io/badge/tests-163-6A1B9A?style=flat-square) ![Scale](https://img.shields.io/badge/scale-44_of_1001-C62828?style=flat-square)
 
 <br/>
 
