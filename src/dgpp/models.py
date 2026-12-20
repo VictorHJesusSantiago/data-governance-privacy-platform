@@ -60,6 +60,7 @@ COLLECTIONS = {
     "impact_assessments",
     "exceptions",
     "approvals",
+    "control_runs",
 }
 NAME_PATTERN = re.compile(r"^[\w][\w .:/-]{0,119}$", re.UNICODE)
 FIELD_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")

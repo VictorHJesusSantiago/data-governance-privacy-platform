@@ -1,6 +1,7 @@
 """Local-first data governance and privacy operations support platform."""
 
 from .connectors import public_connectors
+from .control_catalog import catalog_summary
 from .models import (
     CLASSIFICATIONS,
     COLLECTIONS,
@@ -33,6 +34,7 @@ def describe_runtime() -> dict[str, object]:
         "api": "Python standard library HTTP server",
         "support_statement": SUPPORT_STATEMENT,
         "connectors": public_connectors(),
+        "operational_control_catalog": catalog_summary(),
         "collections": sorted(COLLECTIONS),
         "classification_labels": sorted(CLASSIFICATIONS),
         "quality_rule_types": sorted(QUALITY_TYPES),
@@ -64,7 +66,7 @@ def feature_summary() -> dict[str, list[str]]:
         "inventory": ["sources", "datasets", "field classifications", "owners", "glossary", "lineage", "versioned contracts"],
         "quality": ["not_null", "unique", "minimum_length", "allowed_values", "aggregate run evidence"],
         "privacy": ["access requests", "deletion requests", "consent state", "impact assessments", "time-bounded exceptions"],
-        "controls": ["role capabilities", "classification ceilings", "retention policies", "masking previews", "approval reasons"],
+        "controls": ["role capabilities", "classification ceilings", "retention policies", "masking previews", "approval reasons", "1,000 versioned domain packs with 13,000 metadata-only checks"],
         "operations": ["tenant-scoped SQLite", "hash-chained audit", "minimized JSON exports", "local simulated connectors"],
     }
 
@@ -87,11 +89,12 @@ def diagnose_runtime(database: str) -> dict[str, object]:
         required_tables = {"organizations", "users", "records", "audit_events"}
         audit_checks = [service.storage.verify_audit(organization_id) for organization_id in organizations]
         connector_checks = public_connectors()
+        control_checks = catalog_summary()
         all_connectors_simulated = bool(connector_checks) and all(
             connector.get("simulated") is True for connector in connector_checks
         )
         return {
-            "healthy": required_tables.issubset(tables) and all(valid for valid, _ in audit_checks) and all_connectors_simulated,
+            "healthy": required_tables.issubset(tables) and all(valid for valid, _ in audit_checks) and all_connectors_simulated and control_checks["pack_count"] == 1000 and control_checks["check_count"] == 13000,
             "schema_version": schema_version,
             "required_tables_present": sorted(required_tables.intersection(tables)),
             "missing_required_tables": sorted(required_tables - set(tables)),
@@ -100,6 +103,7 @@ def diagnose_runtime(database: str) -> dict[str, object]:
             "audit_events_checked": sum(count for _, count in audit_checks),
             "connector_count": len(connector_checks),
             "all_connectors_simulated": all_connectors_simulated,
+            "operational_control_catalog": control_checks,
             "storage": "SQLite",
         }
     finally:
@@ -122,6 +126,7 @@ def describe_security_posture() -> dict[str, object]:
 
 __all__ = [
     "CLASSIFICATIONS",
+    "catalog_summary",
     "COLLECTIONS",
     "DECISION_REASONS",
     "GovernanceService",
