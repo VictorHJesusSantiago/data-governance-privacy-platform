@@ -6,6 +6,7 @@ const state = {
   demo: null,
   dashboard: null,
   collections: {},
+  lastControlReport: null,
   view: "dashboard",
 };
 
@@ -75,6 +76,7 @@ async function request(path, method = "GET", payload = undefined) {
 function clearSession() {
   state.token = "";
   state.identity = null;
+  state.lastControlReport = null;
   sessionStorage.removeItem("dgpp-session");
   applicationView.hidden = true;
   loginView.hidden = false;
@@ -699,6 +701,53 @@ function renderReports() {
     coverageOutput.append(element("p", "muted small-copy", "Indicadores operacionais; é necessária revisão humana."));
   }));
   coverageCard.append(coverageOutput);
+  const assuranceCard = panel(
+    "Garantia operacional versionada",
+    "Execute 13.000 verificações de metadados em 1.000 pacotes locais. O resultado é limitado à organização atual.",
+  );
+  const assuranceOutput = element("div");
+  const showAssurance = (result) => {
+    assuranceOutput.replaceChildren();
+    if (!result) return;
+    const summary = `${result.pack_count} pacotes · ${result.check_count} verificações · ${result.passed_count} aprovadas · ${result.attention_count} para revisão · ${result.not_applicable_count} sem dados aplicáveis.`;
+    assuranceOutput.append(element("p", "muted small-copy", summary));
+    const severities = Object.entries(result.attention_by_severity || {}).map(([severity, count]) => ({ severity, count }));
+    assuranceOutput.append(table(severities, [
+      { key: "severity", label: "Severidade" },
+      { key: "count", label: "Verificações para revisão" },
+    ]));
+    if (result.findings?.length) {
+      assuranceOutput.append(element("h4", "", "Primeiros apontamentos"));
+      assuranceOutput.append(table(result.findings, [
+        { key: "check_id", label: "Controle" },
+        { key: "collection", label: "Área" },
+        { key: "severity", label: "Severidade" },
+        { key: "failed_count", label: "Ocorrências" },
+        { key: "objective", label: "Objetivo" },
+        { key: "recommendation", label: "Próxima revisão" },
+      ]));
+    }
+    const partial = Object.entries(result.collection_coverage || {}).filter(([, count]) => count.partial);
+    if (partial.length) {
+      assuranceOutput.append(element("p", "muted small-copy", `Amostra parcial em ${partial.length} coleções, com limite de 500 registros por coleção.`));
+    }
+    assuranceOutput.append(element("p", "muted small-copy", `Evidência persistida ${result.id ? `como ${result.id}` : "localmente"}; a execução não inclui valores de campo nem referências de titulares.`));
+    assuranceOutput.append(element("p", "muted small-copy", result.legal_assessment));
+  };
+  assuranceCard.append(button("Executar controles e guardar evidência", async () => {
+    state.lastControlReport = await request("/api/reports/control-assurance", "POST", {});
+    showAssurance(state.lastControlReport);
+    setNotice("Controles executados. O resumo foi persistido e auditado na organização atual.");
+  }));
+  assuranceCard.append(button("Baixar a última evidência", async () => {
+    if (!state.lastControlReport) {
+      state.lastControlReport = collection("control_runs")[0] || null;
+    }
+    if (!state.lastControlReport) throw new Error("Execute os controles antes de baixar uma evidência.");
+    downloadJson("dgpp-evidencia-controles.json", state.lastControlReport);
+  }));
+  assuranceCard.append(assuranceOutput);
+  showAssurance(state.lastControlReport || collection("control_runs")[0] || null);
   const reportCard = panel("Relatório operacional", "Contagens agregadas e resumos de qualidade da organização atual.");
   const reportButton = button("Exportar relatório JSON", async () => {
     const report = await request("/api/reports/export");
@@ -716,7 +765,7 @@ function renderReports() {
   auditCard.append(element("p", "muted small-copy", "Eventos armazenam ação, recurso e metadados mínimos. O conteúdo das solicitações não vai para os logs HTTP."));
   const limits = panel("Escopo da ferramenta", "Suporte a operações humanas, sem decisão automática de conformidade.");
   limits.append(element("p", "muted small-copy", "Revise cada decisão, base legal, prazo e controle com responsáveis qualificados. Este relatório não declara conformidade."));
-  workspace.append(coverageCard, grid(reportCard, auditCard), limits);
+  workspace.append(coverageCard, assuranceCard, grid(reportCard, auditCard), limits);
 }
 
 function downloadJson(filename, object) {
