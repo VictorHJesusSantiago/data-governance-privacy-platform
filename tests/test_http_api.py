@@ -301,6 +301,26 @@ class HTTPApiTests(unittest.TestCase):
         self.assertEqual(400, status)
         self.assertIn("application/json", body["error"])
 
+    def test_versioned_control_report_is_authenticated_persisted_and_minimized(self):
+        status, anonymous, _ = self.call("POST", "/api/reports/control-assurance", {})
+        self.assertEqual(401, status)
+        self.assertEqual("authentication required", anonymous["error"])
+        viewer = self.login("cedar-viewer")
+        status, result, _ = self.call(
+            "POST", "/api/reports/control-assurance", {}, viewer
+        )
+        self.assertEqual(200, status)
+        self.assertEqual(1000, result["pack_count"])
+        self.assertEqual(13000, result["check_count"])
+        self.assertEqual("2026.1", result["catalog_version"])
+        self.assertEqual("control_runs", result["collection"])
+        self.assertNotIn("subject_ref", json.dumps(result))
+        self.assertNotIn("subj-demo", json.dumps(result))
+        self.assertIn("route=control-assurance", self.capture.getvalue())
+        status, collections, _ = self.call("GET", "/api/collections", token=viewer)
+        self.assertEqual(200, status)
+        self.assertEqual(result["id"], collections["control_runs"][0]["id"])
+
 
 if __name__ == "__main__":
     unittest.main()

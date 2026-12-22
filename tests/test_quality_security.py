@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import json
 import unittest
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from govprivacy.security import load_or_create_subject_secret
 
 from govprivacy.connectors import get_fixture
+from govprivacy.security import redact_note
 from govprivacy.errors import ValidationError
 from govprivacy.quality import evaluate
 from govprivacy.security import canonical_json, chain_digest, digest_subject, redact_text, sanitize
@@ -14,6 +19,38 @@ from govprivacy.validation import bounded_json, parse_iso_date, validate_quality
 
 class ValidationAndSecurityTests(unittest.TestCase):
     """Cover malformed policy input and direct identifier minimization."""
+
+    def test_parallel_first_start_observes_one_durable_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "subject-hash.key"
+            with ThreadPoolExecutor(max_workers=6) as workers:
+                keys = list(workers.map(load_or_create_subject_secret, [str(path)] * 24))
+            self.assertEqual(1, len(set(keys)))
+            self.assertEqual(32, len(keys[0]))
+            self.assertEqual(path.read_bytes(), keys[0])
+            self.assertEqual([path], list(Path(directory).iterdir()))
+
+    def test_damaged_key_is_never_replaced_or_truncated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "secret"
+            for size in (0, 31, 65, 1024):
+                original = b"x" * size
+                path.write_bytes(original)
+                with self.assertRaises(ValueError):
+                    load_or_create_subject_secret(str(path))
+                self.assertEqual(original, path.read_bytes())
+
+    def test_nested_secrets_are_removed_before_serialization(self):
+        fields = ["api-key", "clientSecret", "X_Api_Key", "subjectRef", "password", "fullName"]
+        event = {key: "synthetic-private-value" for key in fields}
+        event["demo@example.invalid"] = "unexpected"
+        event["note"] = "Bearer opaque-demo-key subj-demo-123"
+        event["binary"] = b"private-bytes"
+        safe = canonical_json(sanitize({"items": [event]}))
+        for fragment in ("private", "example.invalid", "opaque-demo-key", "subj-demo-123"):
+            self.assertNotIn(fragment, safe)
+        self.assertEqual("synthetic-private-value", event["password"])
+        self.assertEqual(40, len(sanitize(range(1000000))))
 
     def test_subject_hash_is_keyed_and_not_a_plain_hash(self) -> None:
         raw = "SYNTHETIC-PRIVACY-991"
@@ -88,6 +125,40 @@ class ValidationAndSecurityTests(unittest.TestCase):
             get_fixture("postgres-production")
         self.assertTrue(all(field.name for field in fixture.fields))
         self.assertTrue(all("@" not in value for row in fixture.rows for value in [str(row.get("order_id"))]))
+
+
+    def test_note_credentials_are_removed_before_truncation(self):
+        for raw in (
+            "Bearer demo-private-fragment",
+            "Basic demo-private-fragment",
+            ' "password": "demo private fragment" ',
+            "api-key=demo-private-fragment",
+            "senha='demo private fragment'",
+            "refresh_token: demo-private-fragment",
+        ):
+            with self.subTest(raw=raw):
+                self.assertNotIn("demo", redact_note(raw, limit=20))
+                self.assertIn("[redacted-credential]", redact_note(raw))
+
+    def test_note_normalizes_width_and_invisible_characters(self):
+        note = "Review Ａ＠example.invalid and subj-demo-opaque-xyz"
+        self.assertEqual("Review [redacted-email] and [redacted-subject]", redact_note(note))
+        self.assertEqual("[redacted-credential]", redact_note("Bea\u200brer demo-only"))
+        self.assertEqual("[redacted-document]", redact_note("000.000.000-00"))
+
+    def test_private_links_are_removed_with_queries_and_fragments(self):
+        note = "See https://demo.invalid/case/abc?key=fake#private for evidence"
+        self.assertEqual("See [redacted-link] for evidence", redact_note(note))
+        self.assertEqual("See", redact_note(note, limit=3))
+        self.assertEqual("", redact_note(note, limit=0))
+        for length in (-1, True, 1001, 1.5):
+            with self.assertRaises(ValueError):
+                redact_note(note, limit=length)
+
+    def test_new_note_rules_preserve_legacy_evidence_encoding(self):
+        historical = {"action": "review", "summary": "subj-demo-abc"}
+        self.assertEqual('{"action":"review","summary":"subj-demo-abc"}', canonical_json(historical))
+        self.assertEqual("[redacted-subject]", redact_note(historical["summary"]))
 
 
 if __name__ == "__main__":
