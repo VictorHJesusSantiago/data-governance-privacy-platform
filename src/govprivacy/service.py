@@ -15,7 +15,7 @@ from govprivacy.connectors import FIXTURES, get_fixture, run_fixture
 from govprivacy.db import Database
 from govprivacy.errors import ConflictError, NotFoundError, ValidationError
 from govprivacy.quality import evaluate_dataset
-from govprivacy.security import canonical_json, digest_subject, redact_text, utc_now
+from govprivacy.security import canonical_json, digest_subject, redact_note, utc_now
 from govprivacy.validation import (
     CLASSIFICATIONS,
     DATA_TYPES,
@@ -576,7 +576,7 @@ class GovernanceService:
         data = require_object(payload)
         subject = text(data.get("subject_ref"), "subject_ref", minimum=8, maximum=120)
         request_type = choice(data.get("request_type"), "request_type", REQUEST_TYPES)
-        notes = redact_text(text(data.get("notes", ""), "notes", minimum=0, maximum=1000, optional=True), limit=400)
+        notes = redact_note(text(data.get("notes", ""), "notes", minimum=0, maximum=1000, optional=True), limit=400)
         due_days = integer(data.get("due_in_days", 30), "due_in_days", minimum=1, maximum=365)
         subject_hash = digest_subject(self.subject_secret + str(actor.org_id).encode(), subject)
         now = utc_now()
@@ -608,7 +608,7 @@ class GovernanceService:
 
         object_kind = choice(object_type, "object_type", frozenset({"privacy_request", "impact_assessment", "exception"}))
         action = choice(decision, "decision", frozenset({"approve", "reject"}))
-        safe_comment = redact_text(text(comment, "comment", minimum=0, maximum=500, optional=True), limit=240)
+        safe_comment = redact_note(text(comment, "comment", minimum=0, maximum=500, optional=True), limit=240)
         table = {"privacy_request": "privacy_requests", "impact_assessment": "impact_assessments", "exception": "exceptions"}[object_kind]
         target = self._owned(table, reviewer.org_id, object_id(identifier))
         if int(target["created_by"]) == reviewer.id:
@@ -664,7 +664,7 @@ class GovernanceService:
         self._owned("datasets", actor.org_id, dataset_id)
         title = name(data.get("title"), "title")
         risk = choice(data.get("risk_level"), "risk_level", frozenset({"low", "medium", "high"}))
-        controls = redact_text(text(data.get("controls"), "controls", maximum=1000), limit=700)
+        controls = redact_note(text(data.get("controls"), "controls", maximum=1000), limit=700)
         identifier = self.database.execute(
             "INSERT INTO impact_assessments(org_id, dataset_id, title, risk_level, controls, status, created_by, created_at) VALUES(?, ?, ?, ?, ?, 'draft', ?, ?)",
             (actor.org_id, dataset_id, title, risk, controls, actor.id, utc_now()),
@@ -687,7 +687,7 @@ class GovernanceService:
         dataset_id = object_id(data.get("dataset_id"), "dataset_id")
         self._owned("datasets", actor.org_id, dataset_id)
         category = name(data.get("category"), "category")
-        justification = redact_text(text(data.get("justification"), "justification", maximum=1000), limit=700)
+        justification = redact_note(text(data.get("justification"), "justification", maximum=1000), limit=700)
         expires = parse_iso_date(data.get("expires_at"), "expires_at")
         identifier = self.database.execute(
             "INSERT INTO exceptions(org_id, dataset_id, category, justification, expires_at, status, created_by, created_at) VALUES(?, ?, ?, ?, ?, 'draft', ?, ?)",
