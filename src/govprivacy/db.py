@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from govprivacy.security import canonical_json, chain_digest, utc_now
+from govprivacy.security import canonical_json, chain_digest, sanitize, utc_now
 
 
 SCHEMA_VERSION = 1
@@ -130,7 +130,7 @@ class Database:
                 anchor = connection.execute("SELECT anchor_hash FROM audit_checkpoints WHERE org_id = ?", (org_id,)).fetchone()
                 previous_hash = str(previous["event_hash"]) if previous else (str(anchor["anchor_hash"]) if anchor else "0" * 64)
                 created_at = utc_now()
-                safe_summary = canonical_json(summary)
+                safe_summary = canonical_json(sanitize(summary))
                 payload = canonical_json(
                     {
                         "org_id": org_id,

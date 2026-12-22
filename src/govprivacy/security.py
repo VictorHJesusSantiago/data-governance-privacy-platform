@@ -8,6 +8,10 @@ import json
 import os
 import re
 import secrets
+import stat
+import tempfile
+import unicodedata
+from itertools import islice
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
@@ -38,18 +42,50 @@ def load_or_create_subject_secret(path: str) -> bytes:
     secret_path = os.path.abspath(path)
     os.makedirs(os.path.dirname(secret_path), mode=0o700, exist_ok=True)
     try:
-        with open(secret_path, "rb") as handle:
-            secret = handle.read(64)
-        if len(secret) >= 32:
-            return secret
-        raise ValueError("The local subject-hash key is invalid.")
+        return _read_secret(secret_path)
     except FileNotFoundError:
-        secret = secrets.token_bytes(32)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-        descriptor = os.open(secret_path, flags, 0o600)
+        pass
+    descriptor, staging = tempfile.mkstemp(dir=os.path.dirname(secret_path), prefix=".key-")
+    try:
         with os.fdopen(descriptor, "wb") as handle:
-            handle.write(secret)
-        return secret
+            handle.write(secrets.token_bytes(32))
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.link(staging, secret_path)
+        except FileExistsError:
+            # Another server published the tenant key while we were writing.
+            pass
+    finally:
+        os.unlink(staging)
+    return _read_secret(secret_path)
+
+
+def _read_secret(path: str) -> bytes:
+    info = os.lstat(path)
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("The subject key must be a regular file.")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(path, flags), "rb") as handle:
+        current = os.fstat(handle.fileno())
+        if not os.path.samestat(info, current):
+            raise ValueError("The subject key changed while opening.")
+        secret = handle.read(65)
+    if not 32 <= len(secret) <= 64:
+        raise ValueError("The local subject-hash key is invalid.")
+    return secret
+
+
+def sensitive_key(key: str) -> bool:
+    normalized = unicodedata.normalize("NFKC", key).casefold()
+    compact = re.sub(r"[^a-z0-9]", "", normalized)
+    if normalized in SENSITIVE_KEYS or "token" in compact:
+        return True
+    return compact.endswith((
+        "password", "passphrase", "apikey", "secret", "cookie",
+        "authorization", "email", "emailaddress", "phone", "phonenumber",
+        "fullname", "subjectref", "subjectid", "postaladdress",
+    ))
 
 
 def redact_text(value: str, *, limit: int = 240) -> str:
@@ -61,33 +97,90 @@ def redact_text(value: str, *, limit: int = 240) -> str:
     return text[:limit]
 
 
-def sanitize(value: object, *, depth: int = 0) -> object:
+NOTE_PATTERNS = (
+    (
+        re.compile(r"(?i)\b(?:bearer|basic)\s+[^\s,;]+"),
+        "[redacted-credential]",
+    ),
+    (
+        re.compile(
+            r"""(?ix)(?<!\w)["']?"""
+            r"(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|senha|secret|authorization)"
+            r"""["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)"""
+        ),
+        "[redacted-credential]",
+    ),
+    (
+        re.compile(r"(?i)\b(?:subj|synthetic|subject|person|titular)[-_][\w-]+"),
+        "[redacted-subject]",
+    ),
+    (
+        re.compile(r"(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)"),
+        "[redacted-document]",
+    ),
+    (
+        re.compile(r"(?i)\bhttps?://[^\s<>]+"),
+        "[redacted-link]",
+    ),
+)
+
+
+def redact_note(value: str, *, limit: int = 240) -> str:
+    """Protect new free text without changing the digest format of historical events."""
+
+    import unicodedata
+
+    if not isinstance(value, str):
+        raise TypeError("A note must be text.")
+    if type(limit) is not int or not 0 <= limit <= 1000:
+        raise ValueError("Invalid note length limit.")
+    text = unicodedata.normalize("NFKC", value)
+    text = "".join(
+        character
+        for character in text
+        if unicodedata.category(character) != "Cf"
+    )
+    text = " ".join(text.split())
+    for pattern, replacement in NOTE_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return redact_text(text, limit=limit)
+
+
+def sanitize(value: object, *, depth: int = 0, legacy: bool = False) -> object:
     """Copy event values while redacting risky fields and bounding payload size."""
 
     if depth > 5:
         return "[depth-limited]"
     if isinstance(value, Mapping):
         result: dict[str, object] = {}
-        for key, item in list(value.items())[:40]:
-            normalized = str(key).casefold()
-            if normalized in SENSITIVE_KEYS or "token" in normalized:
-                result[str(key)] = "[redacted]"
+        for key, item in islice(value.items(), 40):
+            if legacy:
+                key = str(key)
+                sensitive = key.casefold() in SENSITIVE_KEYS or "token" in key.casefold()
             else:
-                result[str(key)] = sanitize(item, depth=depth + 1)
+                if not isinstance(key, str) or len(key) > 128:
+                    continue
+                if "@" in key or any(ord(char) < 32 for char in key):
+                    continue
+                sensitive = sensitive_key(key)
+            if sensitive:
+                result[key] = "[redacted]"
+            else:
+                result[key] = sanitize(item, depth=depth + 1, legacy=legacy)
         return result
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
-        return [sanitize(item, depth=depth + 1) for item in list(value)[:40]]
+        return [sanitize(item, depth=depth + 1, legacy=legacy) for item in islice(value, 40)]
     if isinstance(value, str):
-        return redact_text(value, limit=500)
+        return redact_text(value, limit=500) if legacy else redact_note(value, limit=500)
     if value is None or isinstance(value, (bool, int, float)):
         return value
-    return str(value)[:120]
+    return "[unsupported]"
 
 
 def canonical_json(value: object) -> str:
     """Serialize a deterministic, sanitized structure for evidence hashing."""
 
-    return json.dumps(sanitize(value), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return json.dumps(sanitize(value, legacy=True), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
 def chain_digest(previous: str, payload: str) -> str:

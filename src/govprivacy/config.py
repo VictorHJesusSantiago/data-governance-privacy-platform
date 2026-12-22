@@ -35,7 +35,10 @@ class Settings:
         retention = cls._integer("DGP_RETENTION_DAYS", 365, minimum=1, maximum=36500)
         body_limit = cls._integer("DGP_MAX_BODY_BYTES", 1_048_576, minimum=1024, maximum=8_388_608)
         timeout = cls._integer("DGP_REQUEST_TIMEOUT_SECONDS", 10, minimum=1, maximum=120)
-        demo_mode = os.environ.get("DGP_DEMO_MODE", "true").casefold() in {"1", "true", "yes"}
+        mode = os.environ.get("DGP_DEMO_MODE", "true").strip().casefold()
+        if mode not in {"1", "true", "yes", "0", "false", "no"}:
+            raise ValidationError("DGP_DEMO_MODE must be a boolean.")
+        demo_mode = mode in {"1", "true", "yes"}
         if not host or host not in {"127.0.0.1", "localhost", "::1"}:
             raise ValidationError("DGP_HOST must use a loopback address for this local edition.")
         if database_path.suffix.casefold() not in {".sqlite3", ".sqlite", ".db"}:
@@ -64,12 +67,52 @@ class Settings:
     def ensure_state_directory(self) -> None:
         """Create the database parent with owner-only permissions where possible."""
 
-        self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            self.database_path.parent.chmod(0o700)
-        except OSError:
-            # Windows ACLs provide the platform-native directory permission model.
-            pass
+        self.validate_storage()
+        self.database_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    def validate_storage(self) -> dict[str, object]:
+        """Inspect local paths without creating a database or disclosing its path."""
+        parent = self.database_path.parent
+        key = parent / "subject-hash.key"
+        for folder in (parent, *parent.parents):
+            if folder.is_symlink():
+                raise ValidationError("State folders must not be symbolic links.")
+            if folder.exists() and not folder.is_dir():
+                raise ValidationError("A state folder is not a directory.")
+        for target in (self.database_path, key):
+            if target.is_symlink():
+                raise ValidationError("State files must not be symbolic links.")
+            if target.exists() and not target.is_file():
+                raise ValidationError("State files must be regular files.")
+        if key.exists():
+            if not 32 <= key.stat().st_size <= 64:
+                raise ValidationError("Subject key has an invalid size.")
+            if not os.access(key, os.R_OK):
+                raise ValidationError("Subject key is unreadable.")
+        existing = self.database_path.exists()
+        initialized = existing and self.database_path.stat().st_size > 0
+        if initialized and not key.exists():
+            raise ValidationError("Restore the original subject key before reopening the database.")
+        if existing and not os.access(self.database_path, os.R_OK | os.W_OK):
+            raise ValidationError("Database is not readable and writable.")
+        ancestor = parent
+        while not ancestor.exists():
+            if ancestor == ancestor.parent:
+                raise ValidationError("State volume is unavailable.")
+            ancestor = ancestor.parent
+        if not os.access(ancestor, os.W_OK):
+            raise ValidationError("State directory is not writable.")
+        return {
+            "directory_exists": parent.exists(),
+            "database_initialized": initialized,
+            "subject_key_present": key.exists(),
+            "first_start": not initialized,
+        }
+
+    @property
+    def local_url(self) -> str:
+        host = "[::1]" if self.host == "::1" else self.host
+        return f"http://{host}:{self.port}"
 
     def public_settings(self) -> dict[str, object]:
         """Return settings that are safe to show in a health response."""
